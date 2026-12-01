@@ -80,12 +80,12 @@ summary{cursor:pointer;font-weight:500}
 /* WASD 조종 */
 .drive{display:grid;grid-template-columns:auto 1fr;gap:18px 28px;align-items:center;margin-bottom:14px}
 @media (max-width:560px){.drive{grid-template-columns:1fr;justify-items:center}}
-.pad{display:grid;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(2,56px);gap:6px;touch-action:none;user-select:none}
+.pad{display:grid;grid-template-columns:repeat(4,56px);grid-template-rows:repeat(2,56px);gap:6px;touch-action:none;user-select:none}
 .key{border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:10px;font-family:var(--mono);font-size:18px;font-weight:500;touch-action:none;user-select:none;-webkit-user-select:none}
 .key small{display:block;font-family:var(--font);font-size:10px;color:var(--muted);line-height:1}
 .key.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
 .key.on small{color:var(--bg)}
-.kw{grid-column:2;grid-row:1}.ka{grid-column:1;grid-row:2}.ks{grid-column:2;grid-row:2}.kd{grid-column:3;grid-row:2}
+.kw{grid-column:2;grid-row:1}.ku{grid-column:4;grid-row:1}.kn{grid-column:4;grid-row:2}.ka{grid-column:1;grid-row:2}.ks{grid-column:2;grid-row:2}.kd{grid-column:3;grid-row:2}
 .live{display:flex;flex-direction:column;gap:6px;min-width:0}
 .state{font-size:15px;font-weight:700}
 .state span{font-family:var(--mono);font-weight:400;font-size:12px;color:var(--muted);margin-left:8px}
@@ -119,7 +119,8 @@ summary{cursor:pointer;font-weight:500}
 
   <section class="card" id="drive">
     <h3>직접 조종 (W A S D)</h3>
-    <p class="sub">화면을 한 번 클릭한 뒤 키보드 W·A·S·D를 눌러 보세요. 천장에 줄로 매달린 두 대(왼쪽 일반 날개, 오른쪽 다이슨 날개)가 같은 방향으로 기울어지며 소음을 실시간으로 비교해요. 프로펠러 회전은 눈에 보이도록 느리게 표시한 거예요. 빨간 화살표와 '앞' 글자가 기체의 앞쪽(W 방향)이에요. 모바일은 아래 버튼을 누르고 있으면 됩니다. 두 키를 함께 누르면 대각선 이동이에요.</p>
+    <p class="sub">화면을 한 번 클릭한 뒤 키보드 W·A·S·D를 눌러 보세요. 위로 올라가려면 Space(또는 E), 아래로 내려가려면 Shift(또는 Q)를 누르세요. 천장에 줄로 매달린 두 대(왼쪽 일반 날개, 오른쪽 다이슨 날개)가 같은 방향으로 기울어지며 소음을 실시간으로 비교해요. 프로펠러 회전은 눈에 보이도록 느리게 표시한 거예요. 빨간 화살표와 '앞' 글자가 기체의 앞쪽(W 방향)이에요. 모바일은 아래 버튼을 누르고 있으면 됩니다. 두 키를 함께 누르면 대각선 이동이에요.</p>
+    <div class='row' style='margin:0 0 8px'><div class='seg' role='group' aria-label='화면 방식'><button type='button' id='v2' aria-pressed='true'>2D</button><button type='button' id='v3' aria-pressed='false'>3D</button></div><span id='vp' class='tabs' style='display:none;margin:0'><button type='button' data-v='dflt'>기본</button><button type='button' data-v='back'>뒤</button><button type='button' data-v='front'>앞</button><button type='button' data-v='side'>옆</button><button type='button' data-v='top'>위</button></span><span class='ok' id='vh' style='display:none'>드래그로 회전 · 마우스 휠로 확대</span></div>
     <div class="stage"><canvas id="cv" role="img" aria-label="천장에 매달린 일반 날개 드론과 다이슨 날개 드론"></canvas></div>
     <div class="drive">
       <div class="pad" id="pad">
@@ -127,6 +128,8 @@ summary{cursor:pointer;font-weight:500}
         <button type="button" class="key ka" data-k="a">A<small>좌</small></button>
         <button type="button" class="key ks" data-k="s">S<small>후진</small></button>
         <button type="button" class="key kd" data-k="d">D<small>우</small></button>
+        <button type="button" class="key ku" data-k="u">▲<small>상승</small></button>
+        <button type="button" class="key kn" data-k="n">▼<small>하강</small></button>
       </div>
       <div class="live" aria-live="off">
         <div class="state"><span id="lvState" style="margin:0;font-family:var(--font);font-size:15px;font-weight:700;color:var(--fg)">호버링</span><span id="lvTilt">기울기 0°</span></div>
@@ -140,6 +143,19 @@ summary{cursor:pointer;font-weight:500}
     <div class="cells" id="cells"></div>
     <div class="legend"><span><i class="sw" style="background:var(--s1)"></i>일반 날개</span><span><i class="sw" style="background:var(--s2)"></i>다이슨 날개</span><span class="ok">최근 10초</span></div>
     <div class="chart" id="chLive"></div>
+    <details id='pp' style='margin-top:14px'><summary><b>전문가 측정 패널</b> <span class='ok'>실시간 rpm·전력·스펙트럼, 기록·구간별 통계, 자동 시험</span></summary>
+      <div style='margin-top:12px'>
+        <div class='tbl'><table id='ptbl'></table></div>
+        <h3 style='margin-top:18px'>실시간 1/3 옥타브 스펙트럼</h3>
+        <p class='sub'>지금 이 순간 기체가 내는 소리를 주파수별로 보여줘요. 조종하면 바로 변합니다.</p>
+        <div class='legend'><span><i class='sw' style='background:var(--s1)'></i>일반 날개</span><span><i class='sw' style='background:var(--s2)'></i>다이슨 날개</span></div>
+        <div class='chart' id='chPS'></div>
+        <h3 style='margin-top:18px'>기록과 구간별 통계</h3>
+        <p class='sub'>기록을 켜고 조종하면 0.1초마다 저장해요. 움직임(호버링·전진·후진…)별로 등가소음도 Leq와 최댓값 Lmax를 계산합니다. 자동 시험은 호버링→전진→후진→좌→우를 정해진 시간으로 돌려서 매번 같은 조건으로 비교할 수 있어요.</p>
+        <div class='row'><button class='btn' id='autoB' type='button'>자동 시험 실행</button><button class='btn' id='recB' type='button'>기록 시작</button><button class='btn' id='recC' type='button'>기록 CSV 복사</button><button class='btn' id='recR' type='button'>기록 지우기</button><span class='ok' id='recS' role='status'></span></div>
+        <div class='tbl' style='margin-top:10px'><table id='stbl'></table></div>
+      </div>
+    </details>
   </section>
 
   <section class="card">
@@ -533,9 +549,9 @@ function drawTable(sc){
 }
 
 /* ---------- W A S D 직접 조종 ---------- */
-const keys={w:0,a:0,s:0,d:0};
-const CODE={KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d'};
-const cur={tilt:0,dir:0}, vec={x:0,y:0,vx:0,vy:0};
+const keys={w:0,a:0,s:0,d:0,u:0,n:0};
+const CODE={KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d',Space:'u',KeyE:'u',KeyQ:'n',ShiftLeft:'n',ShiftRight:'n'};
+const cur={tilt:0,dir:0}, vec={x:0,y:0,vx:0,vy:0}, vert={cmd:0,h:0,va:0};
 let evK='', evC=null, evD=null, lvN=0, stC=null, stT=-9;
 const DIRNAME={0:'전진',180:'후진',90:'좌 이동','-90':'우 이동',45:'전진·좌','-45':'전진·우',135:'후진·좌','-135':'후진·우'};
 const CELLS=[['w','전진','front'],['a','좌 이동','left'],['s','후진','back'],['d','우 이동','right']];
@@ -592,13 +608,14 @@ function drawStage(t,ec,ed){
   if(!stC||t-stT>0.5){ const cs=getComputedStyle(document.documentElement), v=n=>cs.getPropertyValue(n).trim(); stC={s1:v('--s1'),s2:v('--s2'),s2t:v('--s2text'),fg:v('--fg'),mu:v('--muted'),font:v('--font')}; stT=t; }
   const {s1,s2,s2t,fg,mu,font}=stC;
   const dt=lt?Math.min(.1,t-lt):0; lt=t;
+  if(view3){ draw3D(g,W,H,t,dt,ec,ed,{s1,s2,s2t,fg,mu,font}); return; }
   const s=Math.min(W*0.5,520), th=cur.tilt*Math.PI/180, ph=cur.dir*Math.PI/180;
   const k=[-Math.sin(ph),Math.cos(ph),0], U=rot3([1,0,0],k,th), V=rot3([0,1,0],k,th);
   g.lineCap='round'; g.strokeStyle=mu; g.lineWidth=4; g.beginPath(); g.moveTo(W*0.06,14); g.lineTo(W*0.94,14); g.stroke();
   const rad=cfg.arm/2, b=rad/Math.SQRT2, R=cfg.dia/2;
   const base=[[b,b],[b,-b],[-b,-b],[-b,b]];
   [[ec,0.27,s1,s1,false,'일반 날개'],[ed,0.73,s2,s2t,true,'다이슨 날개']].forEach(([e,fx,col,tcol,duct,name],di)=>{
-    const ox=W*fx+3*Math.sin(t*0.9+di*1.7)-vec.y*0.6, oy=185+2*Math.sin(t*1.3+di)+vec.x*0.3;
+    const ox=W*fx+3*Math.sin(t*0.9+di*1.7)-vec.y*0.6, oy=185+2*Math.sin(t*1.3+di)+vec.x*0.3-vert.h*50;
     const P=p=>[ox+s*(-p[1]+0.25*p[0]), oy+s*(-p[2]+0.45*p[0])];
     const c0=P([0,0,0]);
     for(let i=0;i<3;i++){ const q=(t*0.5+i/3)%1, r=24+q*Math.max(0,e.dbA-25)*3.2;
@@ -629,6 +646,124 @@ function drawStage(t,ec,ed){
   const dl=ed.dbA-ec.dbA; g.textAlign='center'; g.fillStyle=fg; g.font='700 20px '+font; g.fillText('Δ '+sgn(dl)+' dB',W/2,H-14);
   g.fillStyle=mu; g.font='500 12px '+font; g.fillText(dl<0?'다이슨이 조용':'다이슨이 더 큼',W/2,H-40);
 }
+const ppEl=el$('pp'); let pAcc=0, rec=false, recT=0, recA=0, recRows=[], auto=null;
+const SEQ=[['',3],['w',4],['',2],['s',4],['',2],['a',4],['',2],['d',4],['',2],['u',3],['',2],['n',3],['',2]];
+const leq=a=>10*Math.log10(a.reduce((s,x)=>s+Math.pow(10,x/10),0)/a.length);
+function startRec(){ rec=true; recT=0; recA=0; recRows=[]; el$('recB').textContent='기록 정지'; }
+function stopRec(){ rec=false; el$('recB').textContent='기록 시작'; el$('recS').textContent=''; pStats(); }
+function startAuto(){ auto={t:0}; startRec(); el$('autoB').textContent='자동 시험 중단'; }
+function stopAuto(){ auto=null; Object.keys(keys).forEach(k=>keys[k]=0); el$('autoB').textContent='자동 시험 실행'; if(rec) stopRec(); }
+function pStats(){
+  if(!recRows.length){ el$('stbl').innerHTML=''; return; }
+  const g={}; recRows.forEach(r=>{ (g[r[9]]=g[r[9]]||[]).push(r); });
+  let h='<thead><tr><th>구간</th><th>시간 (s)</th><th>일반 Leq</th><th>다이슨 Leq</th><th>차이</th><th>일반 Lmax</th><th>다이슨 Lmax</th></tr></thead><tbody>';
+  const line=(n,rs)=>{ const a=rs.map(r=>r[3]), b=rs.map(r=>r[4]), la=leq(a), lb=leq(b), d=lb-la; return '<tr><td>'+n+'</td><td class="n">'+(rs.length/10).toFixed(1)+'</td><td class="n">'+f1(la)+'</td><td class="n">'+f1(lb)+'</td><td class="n '+(d<0?'neg':'')+'">'+sgn(d)+'</td><td class="n">'+f1(Math.max(...a))+'</td><td class="n">'+f1(Math.max(...b))+'</td></tr>'; };
+  const names=Object.keys(g); names.forEach(n=>{ h+=line(n,g[n]); }); if(names.length>1) h+=line('전체',recRows);
+  el$('stbl').innerHTML=h+'</tbody>';
+}
+el$('recB').onclick=()=>{ if(rec) stopRec(); else startRec(); };
+el$('autoB').onclick=()=>{ if(auto) stopAuto(); else startAuto(); };
+el$('recR').onclick=()=>{ recRows=[]; recT=0; pStats(); el$('recS').textContent=''; };
+el$('recC').onclick=()=>{
+  let t='t(s),기울기(deg),방향(deg),구간,일반 dB(A),다이슨 dB(A),일반 dB(Z),다이슨 dB(Z),일반 전력(W),다이슨 전력(W)\n';
+  recRows.forEach(r=>{ t+=[r[0].toFixed(1),r[1].toFixed(1),r[2].toFixed(0),r[9],r[3].toFixed(2),r[4].toFixed(2),r[5].toFixed(2),r[6].toFixed(2),r[7].toFixed(0),r[8].toFixed(0)].join(',')+'\n'; });
+  const ok=el$('recS'), done=m=>{ ok.textContent=m; setTimeout(()=>{ if(ok.textContent===m) ok.textContent=''; },2500); };
+  try{ if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(()=>done('복사했습니다 ('+recRows.length+'행)'),()=>done('복사할 수 없습니다')); else done('복사할 수 없습니다'); }catch(_){ done('복사할 수 없습니다'); }
+};
+function pPanel(ec,ed){
+  const ni=x=>Math.round(x).toLocaleString('en-US');
+  const rr=e=>e.rotors.map(r=>ni(r.rpm)).join(' / ');
+  const mm=e=>{ const v=e.rotors.map(r=>r.rpm); return ni(Math.min(...v))+'–'+ni(Math.max(...v)); };
+  const mach=e=>Math.max(...e.rotors.map(r=>r.Mt)).toFixed(3);
+  const bpf=e=>ni(cfg.blades*e.rotors.reduce((s,r)=>s+r.rpm,0)/4/60);
+  const eff=e=>e.totalP>0?(e.totalT/9.80665*1000/e.totalP).toFixed(1):'–';
+  const dd=(a,b)=>'<span class="'+(b-a<0?'neg':'')+'">'+sgn(b-a)+'</span>';
+  const R=(l,a,b,d)=>'<tr><td>'+l+'</td><td class="n">'+a+'</td><td class="n">'+b+'</td><td class="n">'+(d||'')+'</td></tr>';
+  el$('ptbl').innerHTML='<thead><tr><th>항목</th><th>일반 날개</th><th>다이슨 날개</th><th>차이</th></tr></thead><tbody>'+
+    R('dB(A) 가중',f1(ec.dbA),f1(ed.dbA),dd(ec.dbA,ed.dbA))+R('dB(Z) 비가중',f1(ec.dbZ),f1(ed.dbZ),dd(ec.dbZ,ed.dbZ))+
+    R('로터 rpm 최소–최대',mm(ec),mm(ed))+R('개별 rpm (앞좌·앞우·뒤우·뒤좌)',rr(ec),rr(ed))+
+    R('팁 마하수 (최대)',mach(ec),mach(ed))+R('BPF 기본음 (Hz)',bpf(ec),bpf(ed))+
+    R('총 추력 (N)',ec.totalT.toFixed(2),ed.totalT.toFixed(2))+R('총 소비전력 (W)',ni(ec.totalP),ni(ed.totalP),dd(ec.totalP,ed.totalP))+
+    R('추력 효율 (g/W)',eff(ec),eff(ed))+R('기체 질량 (g)',ni(ec.mass*1000),ni(ed.mass*1000))+'</tbody>';
+  const a=ec.spectrum, b=ed.spectrum, all=a.concat(b), mx=Math.max(...all);
+  const ymin=Math.max(0,Math.floor((mx-50)/10)*10), ymax=Math.ceil((mx+3)/10)*10;
+  const xt=[63,125,250,500,1000,2000,4000,8000].map(f=>({i:BANDS.indexOf(f),label:f>=1000?(f/1000)+'k':String(f)}));
+  drawLine(el$('chPS'),{xs:BANDS,xcat:true,ymin,ymax,xticks:xt,xTitle:'주파수 (Hz, 1/3 옥타브)',yTitle:'dB',h:230,aria:'실시간 주파수 스펙트럼',
+    series:[{name:'일반',v:a,color:'var(--s1)',tcolor:'var(--s1)'},{name:'다이슨',v:b,color:'var(--s2)',tcolor:'var(--s2)'}],
+    tipHead:i=>BANDS[i]>=1000?(BANDS[i]/1000)+' kHz':BANDS[i]+' Hz', tipExtra:i=>'Δ '+sgn(b[i]-a[i])+' dB'});
+}
+function pro(dt,ec,ed){
+  if(auto){ auto.t+=dt; let tt=auto.t, ph=null; for(const s of SEQ){ if(tt<s[1]){ ph=s; break; } tt-=s[1]; }
+    if(!ph) stopAuto(); else { keys.w=keys.a=keys.s=keys.d=keys.u=keys.n=0; if(ph[0]) keys[ph[0]]=1; } }
+  if(rec){ recT+=dt; recA+=dt;
+    if(recA>=0.1){ recA=0; recRows.push([recT,cur.tilt,cur.dir,ec.dbA,ed.dbA,ec.dbZ,ed.dbZ,ec.totalP,ed.totalP,el$('lvState').textContent]); if(recRows.length>6000) stopRec(); } }
+  pAcc+=dt; if(pAcc<0.3) return; pAcc=0;
+  if(rec){ el$('recS').textContent='기록 중 '+recT.toFixed(1)+' s'+(auto?' · 자동 시험':''); pStats(); }
+  if(ppEl.open) pPanel(ec,ed);
+}
+let view3=false; const orb={yaw:Math.PI+0.45,pitch:0.35,dist:2.8}, drag0={d:null};
+const PRE={dflt:[Math.PI+0.45,0.35],back:[Math.PI,0.2],front:[0,0.2],side:[Math.PI/2,0.15],top:[Math.PI,1.45]};
+function setView(v){ view3=v; el$('v2').setAttribute('aria-pressed',String(!v)); el$('v3').setAttribute('aria-pressed',String(v)); el$('vp').style.display=v?'flex':'none'; el$('vh').style.display=v?'inline':'none'; cv.style.touchAction=v?'none':''; cv.style.cursor=v?'grab':''; cv.style.height=v?'420px':''; }
+el$('v2').onclick=()=>setView(false); el$('v3').onclick=()=>setView(true);
+document.querySelectorAll('#vp button').forEach(b=>{ b.onclick=()=>{ const p=PRE[b.dataset.v]; orb.yaw=p[0]; orb.pitch=p[1]; }; });
+cv.addEventListener('pointerdown',e=>{ if(!view3) return; drag0.d={x:e.clientX,y:e.clientY}; try{cv.setPointerCapture(e.pointerId);}catch(_){} cv.style.cursor='grabbing'; });
+cv.addEventListener('pointermove',e=>{ const d=drag0.d; if(!d) return; orb.yaw-=(e.clientX-d.x)*0.008; orb.pitch=Math.max(-0.2,Math.min(1.5,orb.pitch+(e.clientY-d.y)*0.006)); d.x=e.clientX; d.y=e.clientY; });
+const endDrag=()=>{ drag0.d=null; if(view3) cv.style.cursor='grab'; };
+cv.addEventListener('pointerup',endDrag); cv.addEventListener('pointercancel',endDrag);
+cv.addEventListener('wheel',e=>{ if(!view3) return; e.preventDefault(); orb.dist=Math.max(1.2,Math.min(6,orb.dist*Math.exp(e.deltaY*0.001))); },{passive:false});
+function draw3D(g,W,H,t,dt,ec,ed,C){
+  const {s1,s2,s2t,fg,mu,font}=C;
+  const cy=Math.cos(orb.yaw), sy=Math.sin(orb.yaw), cp=Math.cos(orb.pitch), sp=Math.sin(orb.pitch);
+  const T=[0,0,0.1], eye=[T[0]+orb.dist*cp*cy, T[1]+orb.dist*cp*sy, T[2]+orb.dist*sp];
+  const f=[-cp*cy,-cp*sy,-sp];
+  const rn=Math.hypot(f[1],f[0])||1, rg=[f[1]/rn,-f[0]/rn,0];
+  const up=[rg[1]*f[2]-rg[2]*f[1], rg[2]*f[0]-rg[0]*f[2], rg[0]*f[1]-rg[1]*f[0]];
+  const fl=Math.min(W*0.9,H*1.55);
+  const pr=p=>{ const d=[p[0]-eye[0],p[1]-eye[1],p[2]-eye[2]]; const z=Math.max(0.05,d[0]*f[0]+d[1]*f[1]+d[2]*f[2]);
+    return [W/2+fl*(d[0]*rg[0]+d[1]*rg[1]+d[2]*rg[2])/z, H*0.5-fl*(d[0]*up[0]+d[1]*up[1]+d[2]*up[2])/z, z]; };
+  const ln=(a,b)=>{ g.beginPath(); g.moveTo(a[0],a[1]); g.lineTo(b[0],b[1]); g.stroke(); };
+  const poly=(c,r,z0,fill)=>{ g.beginPath(); for(let j=0;j<=36;j++){ const q=pr([c[0]+r*Math.cos(j/36*6.283),c[1]+r*Math.sin(j/36*6.283),z0]); j?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]); } if(fill) g.fill(); else g.stroke(); };
+  const FZ=-0.7, CZ=0.95;
+  g.lineCap='round'; g.lineWidth=1; g.strokeStyle=mu; g.globalAlpha=0.28;
+  for(let i=-3;i<=3;i++){ ln(pr([-1.2,i*0.4,FZ]),pr([1.2,i*0.4,FZ])); ln(pr([i*0.4,-1.2,FZ]),pr([i*0.4,1.2,FZ])); }
+  g.globalAlpha=1; g.lineWidth=5; ln(pr([0,-0.9,CZ]),pr([0,0.9,CZ]));
+  const th=cur.tilt*Math.PI/180, ph=cur.dir*Math.PI/180, k=[-Math.sin(ph),Math.cos(ph),0], U=rot3([1,0,0],k,th), V=rot3([0,1,0],k,th);
+  const rad=cfg.arm/2, b=rad/Math.SQRT2, R=cfg.dia/2, base=[[b,b],[b,-b],[-b,-b],[-b,b]];
+  const ds=[[ec,0.4,s1,s1,false,'일반 날개'],[ed,-0.4,s2,s2t,true,'다이슨 날개']].map((d,di)=>({d,di,z:pr([0,d[1],0])[2]})).sort((a,c)=>c.z-a.z);
+  ds.forEach(({d,di})=>{
+    const [e,y0,col,tcol,duct,name]=d;
+    const C0=[vec.x*0.004, y0+vec.y*0.004+0.01*Math.sin(t*0.9+di*1.7), vert.h*0.3+0.01*Math.sin(t*1.3+di)];
+    const add=p=>[C0[0]+p[0],C0[1]+p[1],C0[2]+p[2]];
+    g.fillStyle=fg; g.globalAlpha=0.1; poly(C0,0.13,FZ,true);
+    for(let i=0;i<3;i++){ const q=(t*0.5+i/3)%1; g.globalAlpha=(1-q)*0.4; g.strokeStyle=col; g.lineWidth=2; poly(C0,0.12+q*Math.max(0,e.dbA-25)*0.016,C0[2],false); }
+    g.globalAlpha=1;
+    const c0=pr(C0), top=pr(add(rot3([0,0,0.08],k,th)));
+    g.strokeStyle=mu; g.lineWidth=1.5; ln(pr([0,y0,CZ]),top);
+    const rs=base.map((p,i)=>{ const c=add(rot3([p[0],p[1],0],k,th)); return {i,c,z:pr(c)[2]}; }).sort((a,c)=>c.z-a.z);
+    g.strokeStyle=fg; g.lineWidth=4; rs.forEach(r=>ln(c0,pr(r.c)));
+    g.fillStyle=fg; g.beginPath(); g.arc(c0[0],c0[1],Math.max(3,fl*0.035/c0[2]),0,6.283); g.fill();
+    rs.forEach(r=>{
+      spin[di][r.i]+=e.rotors[r.i].rpm/60*6.283*dt*0.012;
+      const at=(a,rr)=>pr([r.c[0]+rr*(Math.cos(a)*U[0]+Math.sin(a)*V[0]), r.c[1]+rr*(Math.cos(a)*U[1]+Math.sin(a)*V[1]), r.c[2]+rr*(Math.cos(a)*U[2]+Math.sin(a)*V[2])]);
+      g.beginPath(); for(let j=0;j<=32;j++){ const q=at(j/32*6.283,R*(duct?1.12:1)); j?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]); }
+      g.globalAlpha=0.14; g.fillStyle=col; g.fill(); g.globalAlpha=1; g.strokeStyle=duct?col:mu; g.lineWidth=duct?5:1; g.stroke();
+      g.strokeStyle=col; g.lineWidth=2.5; const cc=pr(r.c);
+      for(let j=0;j<cfg.blades;j++){ const q=at(spin[di][r.i]+j*6.283/cfg.blades,R*0.95); ln(cc,q); }
+    });
+    {const a=pr(add(rot3([0.05,0,0.02],k,th))), bq=pr(add(rot3([0.21,0,0.02],k,th))), an=Math.atan2(bq[1]-a[1],bq[0]-a[0]);
+      g.strokeStyle='#e5484d'; g.fillStyle='#e5484d'; g.lineWidth=3; ln(a,bq);
+      g.beginPath(); g.moveTo(bq[0]+9*Math.cos(an),bq[1]+9*Math.sin(an)); g.lineTo(bq[0]+6*Math.cos(an+2.4),bq[1]+6*Math.sin(an+2.4)); g.lineTo(bq[0]+6*Math.cos(an-2.4),bq[1]+6*Math.sin(an-2.4)); g.closePath(); g.fill();
+      g.textAlign='center'; g.font='700 13px '+font; g.fillText('앞',bq[0]+22*Math.cos(an),bq[1]+22*Math.sin(an)+4);}
+    const lp=pr([C0[0],C0[1],C0[2]+0.3]);
+    g.textAlign='center'; g.fillStyle=mu; g.font='500 13px '+font; g.fillText(name,lp[0],lp[1]-22);
+    g.fillStyle=tcol; g.font='700 18px '+font; g.fillText(e.dbA.toFixed(1)+' dB(A)',lp[0],lp[1]-2);
+  });
+  const dl=ed.dbA-ec.dbA; g.textAlign='center'; g.fillStyle=fg; g.font='700 20px '+font; g.fillText('Δ '+sgn(dl)+' dB',W/2,H-14);
+  g.fillStyle=mu; g.font='500 12px '+font; g.fillText(dl<0?'다이슨이 조용':'다이슨이 더 큼',W/2,H-38);
+  [[[1,0,0],'앞','#e5484d'],[[0,1,0],'좌','#2fa66a'],[[0,0,1],'위','#338ced']].forEach(([v,l,c])=>{
+    const sx=v[0]*rg[0]+v[1]*rg[1]+v[2]*rg[2], sy=v[0]*up[0]+v[1]*up[1]+v[2]*up[2];
+    g.strokeStyle=c; g.fillStyle=c; g.lineWidth=2; ln([44,H-52],[44+sx*26,H-52-sy*26]); g.font='700 12px '+font; g.textAlign='center'; g.fillText(l,44+sx*38,H-52-sy*38+4); });
+}
 function loop(now){
   const dt=lastT?Math.min(0.1,(now-lastT)/1000):0; lastT=now;
   const fx=keys.w-keys.s, fy=keys.a-keys.d, moving=!!(fx||fy);
@@ -640,23 +775,25 @@ function loop(now){
   {const w=9, z=0.75, n=4, h=dt/n; for(let i=0;i<n;i++){ vec.vx+=((tx-vec.x)*w*w-2*z*w*vec.vx)*h; vec.vy+=((ty-vec.y)*w*w-2*z*w*vec.vy)*h; vec.x+=vec.vx*h; vec.y+=vec.vy*h; }}
   cur.tilt=Math.hypot(vec.x,vec.y); if(cur.tilt>0.3) cur.dir=Math.atan2(vec.y,vec.x)*180/Math.PI;
   if(cur.tilt<0.01) cur.tilt=0;
-  const st={tilt:cur.tilt,dir:cur.dir,frac:1};
-  const ck=st.tilt.toFixed(2)+'|'+st.dir.toFixed(1)+'|'+Object.values(cfg).join(',');
+  let vt=(keys.u?1:0)-(keys.n?1:0); { const lim=Math.min(1,Math.max(0,(vt>0?1-vert.h:1+vert.h)/0.3)); vt*=lim*lim*(3-2*lim); }
+  {const w=5, z=1, n=4, hh=dt/n; for(let i=0;i<n;i++){ vert.va+=((vt-vert.cmd)*w*w-2*z*w*vert.va)*hh; vert.cmd+=vert.va*hh; } } vert.h=Math.max(-1,Math.min(1,vert.h+vert.cmd*0.6*dt));
+  const st={tilt:cur.tilt,dir:cur.dir,frac:1+(vert.cmd>0?0.25:0.3)*vert.cmd};
+  const ck=st.tilt.toFixed(2)+'|'+st.dir.toFixed(1)+'|'+st.frac.toFixed(3)+'|'+Object.values(cfg).join(',');
   if(ck!==evK){ evK=ck; evC=Sim.evaluate(cfg,'conv',st); evD=Sim.evaluate(cfg,'dyson',st); }
   const ec=evC, ed=evD, c=ec.dbA, d=ed.dbA;
   if(!hist){ const h0={tilt:0,dir:0,frac:1}; const hc=Sim.evaluate(cfg,'conv',h0).dbA, hd=Sim.evaluate(cfg,'dyson',h0).dbA; hist=[]; for(let i=0;i<HN;i++) hist.push({c:hc,d:hd}); drawLive(); }
   keyBtns.forEach(b=>b.classList.toggle('on',!!keys[b.dataset.k]));
   let q45=Math.round(cur.dir/45)*45; if(q45<=-180) q45=180; if(q45===0) q45=0;
-  const dn=cur.tilt>1?(DIRNAME[String(q45)]||'이동'):'호버링';
+  const dn0=cur.tilt>1?(DIRNAME[String(q45)]||'이동'):'호버링', vz=vert.cmd>0.15?'상승':vert.cmd<-0.15?'하강':'', dn=vz?(cur.tilt>1?dn0+'·'+vz:vz):dn0;
   el$('lvState').textContent=dn;
-  el$('lvTilt').textContent='기울기 '+cur.tilt.toFixed(0)+'°';
+  el$('lvTilt').textContent='기울기 '+cur.tilt.toFixed(0)+'° · 고도 '+(vert.h<0?'−':'+')+Math.abs(vert.h*0.5).toFixed(2)+' m · 추력 '+Math.round((1+(vert.cmd>0?0.25:0.3)*vert.cmd)*100)+'%';
   el$('lvC').textContent=f1(c); el$('lvD').textContent=f1(d);
   const dl=el$('lvDelta'); dl.textContent=sgn(d-c); dl.className=(d-c)<0?'neg':'';
   document.querySelectorAll('#cells .cell').forEach(ce=>{
     const dd=Math.abs(((CELLDIR[ce.dataset.k]-cur.dir+540)%360)-180);
     ce.classList.toggle('on',cur.tilt>1 && dd<30);
   });
-  drawStage(now/1000,ec,ed);
+  drawStage(now/1000,ec,ed); pro(dt,ec,ed);
   acc+=dt;
   if(acc>=0.1){ acc=0; hist.push({c,d}); hist.shift(); if(++lvN%3===0) drawLive(); }
   requestAnimationFrame(loop);
